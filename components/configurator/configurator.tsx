@@ -17,15 +17,18 @@ import { KonfSuccess } from "./konf-success"
 import { KonfPending } from "./konf-pending"
 import { GateIcon, WicketIcon, PanelIcon, PanelMotifIcon, PaintIcon, ContactIcon } from "./konf-icons"
 import { Slide } from "./slide"
+import { DimensionUnitProvider, DimensionUnitToggle } from "./dimension-unit"
 import { StepBrana } from "./step-brana"
 import { StepBranka } from "./step-branka"
 import { StepDilce } from "./step-dilce"
 import { StepMotiv } from "./step-motiv"
 import { StepBarva } from "./step-barva"
 import { StepKontakt } from "./step-kontakt"
-import { konfContent, gateLabels, stepBrankaContent, stepDilceContent, type Lang } from "@/lib/translations"
+import { konfContent, gateLabels, productSelectContent, stepBrankaContent, stepDilceContent, type Lang } from "@/lib/translations"
 
 const LAST_STEP = konfContent.cs.steps.length - 1
+/** Kroky s rozměry (Brána, Branka, Dílce) — jen na nich má smysl přepínač mm / cm. */
+const LAST_SIZE_STEP = 2
 
 /** Názvy kroků do GTM — vždy česky, ať se události netříští podle `?lang=`. */
 const GTM_FORM = "Oplocení" as const
@@ -256,63 +259,71 @@ export function Configurator({
         <KonfProgress step={step} steps={t.steps} icons={stepIcons} lang={lang} />
 
         <FormProvider {...methods}>
-          <form onSubmit={handleSubmit(onValid, onInvalid)} className="flex min-w-0 flex-col gap-10 p-5 sm:p-8">
+          <DimensionUnitProvider>
+            <form onSubmit={handleSubmit(onValid, onInvalid)} className="flex min-w-0 flex-col gap-10 p-5 sm:p-8">
+              {/* Globální přepínač jednotek: jedna volba pro všechny rozměry v poptávce. */}
+            {step <= LAST_SIZE_STEP ? (
+              <div className="-mb-4 flex justify-end">
+                <DimensionUnitToggle label={(productSelectContent[lang] ?? productSelectContent.cs).unitLabel} />
+              </div>
+            ) : null}
             <div className="relative overflow-hidden">
-              <AnimatePresence mode="wait" custom={direction} initial={false}>
-                {step === 0 && (
-                  <Slide key="brana" direction={direction}>
-                    <StepBrana onNext={goNext} photos={photos} info={info} lang={lang} />
-                  </Slide>
-                )}
-                {step === 1 && (
-                  <Slide key="branka" direction={direction}>
-                    <StepBranka onNext={goNext} onBack={goBack} photos={photos} info={info} lang={lang} />
-                  </Slide>
-                )}
-                {step === 2 && (
-                  <Slide key="dilce" direction={direction}>
-                    <StepDilce photos={photos} info={info} onNext={goNext} lang={lang} />
-                  </Slide>
-                )}
-                {step === 3 && (
-                  <Slide key="motiv" direction={direction}>
-                    <StepMotiv onNext={goNext} lang={lang} />
-                  </Slide>
-                )}
-                {step === 4 && (
-                  <Slide key="barva" direction={direction}>
-                    <StepBarva onNext={goNext} lang={lang} />
-                  </Slide>
-                )}
-                {step === 5 && (
-                  <Slide key="kontakt" direction={direction}>
-                    <StepKontakt lang={lang} />
-                  </Slide>
-                )}
-              </AnimatePresence>
-            </div>
+                <AnimatePresence mode="wait" custom={direction} initial={false}>
+                  {step === 0 && (
+                    <Slide key="brana" direction={direction}>
+                      <StepBrana onNext={goNext} photos={photos} info={info} lang={lang} />
+                    </Slide>
+                  )}
+                  {step === 1 && (
+                    <Slide key="branka" direction={direction}>
+                      <StepBranka onNext={goNext} onBack={goBack} photos={photos} info={info} lang={lang} />
+                    </Slide>
+                  )}
+                  {step === 2 && (
+                    <Slide key="dilce" direction={direction}>
+                      <StepDilce photos={photos} info={info} onNext={goNext} lang={lang} />
+                    </Slide>
+                  )}
+                  {step === 3 && (
+                    <Slide key="motiv" direction={direction}>
+                      <StepMotiv onNext={goNext} lang={lang} />
+                    </Slide>
+                  )}
+                  {step === 4 && (
+                    <Slide key="barva" direction={direction}>
+                      <StepBarva onNext={goNext} lang={lang} />
+                    </Slide>
+                  )}
+                  {step === 5 && (
+                    <Slide key="kontakt" direction={direction}>
+                      <StepKontakt lang={lang} />
+                    </Slide>
+                  )}
+                </AnimatePresence>
+              </div>
 
-            <div className="flex flex-row-reverse items-center justify-between gap-4 border-t border-border pt-8">
-              {step < LAST_STEP ? (
-                <Button type="button" onClick={goNext}>
-                  {t.next}
-                  <MoveRight />
-                </Button>
-              ) : (
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? <Loader2 className="animate-spin" /> : <>{t.sendText}<MoveRight /></>}
-                </Button>
-              )}
-              {step > 0 ? (
-                <Button type="button" variant="outline" onClick={goBack}>
-                  <MoveLeft />
-                  {t.back}
-                </Button>
-              ) : (
-                <span />
-              )}
-            </div>
-          </form>
+              <div className="flex flex-row-reverse items-center justify-between gap-4 border-t border-border pt-8">
+                {step < LAST_STEP ? (
+                  <Button type="button" onClick={goNext}>
+                    {t.next}
+                    <MoveRight />
+                  </Button>
+                ) : (
+                  <Button type="submit" disabled={isPending}>
+                    {isPending ? <Loader2 className="animate-spin" /> : <>{t.sendText}<MoveRight /></>}
+                  </Button>
+                )}
+                {step > 0 ? (
+                  <Button type="button" variant="outline" onClick={goBack}>
+                    <MoveLeft />
+                    {t.back}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            </form>
+          </DimensionUnitProvider>
         </FormProvider>
       </div>
     </section>

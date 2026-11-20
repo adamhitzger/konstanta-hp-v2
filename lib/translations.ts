@@ -2210,6 +2210,8 @@ export const productSelectContent: Record<
     sizeLabel: string
     addSize: string
     removeLast: string
+    /** Popisek přepínače jednotek mm / cm u rozměrů (jen konfigurátor oplocení). */
+    unitLabel: string
     /** Tlačítko pod vyplněnými rozměry, které posune uživatele na další krok konfigurátoru. */
     continueStep: string
   }
@@ -2221,6 +2223,7 @@ export const productSelectContent: Record<
     sizeLabel: "Rozměr",
     addSize: "Přidat další rozměr",
     removeLast: "Odebrat poslední",
+    unitLabel: "Rozměry zadávám v",
     continueStep: "Pokračovat na další krok",
   },
   sk: {
@@ -2230,6 +2233,7 @@ export const productSelectContent: Record<
     sizeLabel: "Rozmer",
     addSize: "Pridať ďalší rozmer",
     removeLast: "Odobrať posledný",
+    unitLabel: "Rozmery zadávam v",
     continueStep: "Pokračovať na ďalší krok",
   },
   de: {
@@ -2239,6 +2243,7 @@ export const productSelectContent: Record<
     sizeLabel: "Maß",
     addSize: "Weiteres Maß hinzufügen",
     removeLast: "Letztes entfernen",
+    unitLabel: "Maße angeben in",
     continueStep: "Weiter zum nächsten Schritt",
   },
 }

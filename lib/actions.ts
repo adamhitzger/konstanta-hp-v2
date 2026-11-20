@@ -203,16 +203,23 @@ function colorRow(ws: exceljs.Worksheet, rowNumber: number) {
 function smtp(){
   return nodemailer.createTransport({
         host: "smtp.seznam.cz",
-        port: 587,
-        secure: false,
+        // Jméno v EHLO. Bez něj nodemailer pošle hostname stroje (např.
+        // „MacBook-Pro-2.Houfek.local“) a to skončí v hlavičce Received.
+        name: "konstantahp.cz",
+        // 465 = TLS hned od začátku. Port 587 (STARTTLS) bývá na některých sítích
+        // blokovaný a spojení pak padá s ESOCKET / EHOSTUNREACH.
+        port: 465,
+        secure: true,
         auth: {
          user: process.env.FROM_EMAIL!,
          pass: process.env.FROM_EMAIL_PASSWORD!,
         },
-        tls: {
-         ciphers: "SSLv3"
-        }
       });
+}
+
+/** Odesílatel s čitelným jménem — holá adresa ve `from` zvyšuje spam skóre. */
+function mailFrom() {
+  return { name: "Konstanta HP – web", address: process.env.FROM_EMAIL! };
 }
 
 function tableHrRow(): string {
@@ -1360,10 +1367,12 @@ if (data.file && data.file.length > 0) {
       const imgs = await sanityFetch<ConfPhotos>({query: ZAB_IMGS_QUERY, tags: ["confPhotos"], tag: "mail.zabradli"})
         const mailOptions: any//eslint-disable-line @typescript-eslint/no-explicit-any
          = {
-          from: process.env.FROM_EMAIL,
+          from: mailFrom(),
+          replyTo: data.email,
           to: "nabidky@konstantahp.cz",
           subject: `Nová poptávka z konfigurátoru zábradlí - ${data.fullname}`,
-          html: await render(ZabMail(data, imgs, lang))
+          html: await render(ZabMail(data, imgs, lang)),
+          text: await render(ZabMail(data, imgs, lang), { plainText: true })
         }
         console.log(urls)
         if(urls.length > 0) {
@@ -1464,10 +1473,12 @@ if (data.file && data.file.length > 0) {
       const pergs = await sanityFetch<ConfPhotos>({query: PERG_IMGS_QUERY, tags: ["confPhotos"], tag: "mail.pergola"})
         const mailOptions: any//eslint-disable-line @typescript-eslint/no-explicit-any
          = {
-          from: process.env.FROM_EMAIL,
+          from: mailFrom(),
+          replyTo: data.email,
           to: "nabidky@konstantahp.cz",
           subject: `Nová poptávka z konfigurátoru - ${data.fullname}`,
-          html: await render(PergMail(data, pergs, lang))
+          html: await render(PergMail(data, pergs, lang)),
+          text: await render(PergMail(data, pergs, lang), { plainText: true })
         }
         console.log(urls)
         if(urls.length > 0) {
@@ -1591,15 +1602,19 @@ if (data.file && data.file.length > 0) {
     }
   }
 }
-      const html = await render(ConfMail({userName: data.fullname,
-          userEmail: data.email, tel: data.phoneNumber, address: data.address, city: data.obec, msg: data.message,zip: data.zip,  company: data.company, photos: photos, data: data, lang}))
+      const confMail = ConfMail({userName: data.fullname,
+          userEmail: data.email, tel: data.phoneNumber, address: data.address, city: data.obec, msg: data.message,zip: data.zip,  company: data.company, photos: photos, data: data, lang})
+      const html = await render(confMail)
+      const text = await render(confMail, { plainText: true })
       const mailOptions: any //eslint-disable-line @typescript-eslint/no-explicit-any
       = {
-        from: process.env.FROM_EMAIL,
+        from: mailFrom(),
+        replyTo: data.email,
         //to: "adam.hitzger@icloud.com",
         to: "nabidky@konstantahp.cz",
         subject: `Nová poptávka z konfigurátoru - ${data.fullname}`,
         html,
+        text,
         attachments: [
           {
             filename: "kalkulace.xlsx",
@@ -1702,7 +1717,8 @@ export async function sendContact(
       } else {
         const data = validatedData.data;
         const sendMail = await transporter.sendMail({
-          from: process.env.FROM_EMAIL,
+          from: mailFrom(),
+          replyTo: data.email,
           to: ["nabidky@konstantahp.cz"],
           //to: "adam.hitzger@icloud.com",
           subject: "Nový kontakt",
@@ -1799,7 +1815,8 @@ export async function sendZaklady(
       );
 
       const sendMail = await transporter.sendMail({
-        from: process.env.FROM_EMAIL,
+        from: mailFrom(),
+        replyTo: data.email,
         to: "nabidky@konstantahp.cz",
         subject: `Poptávka: stavební příprava a základy — ${data.misto}`,
         // Textová varianta zůstává kvůli klientům bez HTML a spam skóre.
@@ -1828,71 +1845,5 @@ export async function sendZaklady(
     } catch (error) {
       console.error(error);
       return { success: false, message: m.failed };
-    }
-}
-
-export async function sendProduct(
-    prevState: ActionResponse<InquireProduct>,
-    formData: FormData
-  ): Promise<ActionResponse<InquireProduct>> {
-    let revalidate = false;
-    const transporter = smtp();
-    try {
-      const inquire: InquireProduct = {
-        name: formData.get("name") as string,
-        email: formData.get("email") as string,
-        tel: formData.get("tel") as string,
-        company: formData.get("company") as string,
-        msg: formData.get("msg") as string,
-        zip: formData.get("zip") as string,
-        produkt: formData.get("produkt") as string,
-        address: formData.get("address") as string,
-        obec: formData.get("obec") as string,
-        pocet: Number(formData.get("pocet")),
-        delka: Number(formData.get("delka")),
-        barva: formData.get("barva") as string,
-      };
-
-      const validatedData = productSchema.safeParse(inquire);
-      if (!validatedData.success) {
-        return {
-          success: false,
-          message: "Některá pole jste nevyplnili dobře",
-          errors: validatedData.error.flatten().fieldErrors,
-          inputs: inquire,
-        };
-      } else {
-        const data = validatedData.data;
-        const sendMail = await transporter.sendMail({
-          from: process.env.FROM_EMAIL,
-          to: data.email,
-          subject: `Nová poptávka na produkt ${data.produkt}`,
-          text: `Celé jméno: ${data.name}, Email: ${data.email}, Tel. číslo: ${data.tel}, Firma: ${data.company}, Délka: ${data.delka}, Barva: ${data.barva}, Počet ks.: ${data.pocet}, Adresa: ${data.obec} ${data.address} ${data.zip}, Zpráva: ${data.msg}`,
-        });
-        if (!sendMail.accepted) {
-          revalidate = false;
-          return {
-            success: false,
-            message: "Nepodařilo se odeslat e-mail. Zkuste to znovu",
-          };
-        } else {
-
-          revalidate = true;
-          return {
-            success: true,
-            message: "Děkujeme za záslání! Co nevidět se Vám ozveme.",
-          };
-        }
-      }
-    } catch (error) {
-      console.error(error);
-      return {
-        success: false,
-        message: "Nepovedlo se odeslat Vaše údaje",
-      };
-    } finally {
-      if (revalidate) {
-        revalidatePath("/");
-      }
     }
 }

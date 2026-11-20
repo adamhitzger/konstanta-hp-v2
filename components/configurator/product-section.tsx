@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { InlineCheckbox } from "./form-controls"
+import { DimensionInput, useDimensionUnit, withUnit } from "./dimension-unit"
 import { PhotoLightbox, PhotoThumbs } from "./photo-lightbox"
 import { ProductInfoLink } from "./product-info-dialog"
 
@@ -82,6 +83,11 @@ export function ProductSection({
   const st = productSelectContent[lang] ?? productSelectContent.cs
   const kt = konfContent[lang] ?? konfContent.cs
   const dims = dimensionLabels ?? kt.dimensionLabels
+  /* Jednotku mm / cm volí globální přepínač konfigurátoru oplocení (`DimensionUnitProvider`);
+     bez něj (zábradlí) zůstávají pole rozměrů v mm, registrovaná napřímo. */
+  const unitCtx = useDimensionUnit()
+  const unit = unitCtx?.unit ?? "mm"
+  const inputClass = "border-brand/20 bg-white text-foreground"
 
   const photos = galleryPhotos?.filter((p) => p.url) ?? []
   const selected = count > 0
@@ -185,12 +191,20 @@ export function ProductSection({
               ) : null}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
-                  <Label>{dims.vyska}</Label>
-                  <Input type="number" min={0} className="border-brand/20 bg-white text-foreground" {...register(`${String(arrayField)}.${i}.vyska` as Path<ConfiguratorType>, numberFieldOptions)} />
+                  <Label>{withUnit(dims.vyska, unit)}</Label>
+                  {unitCtx ? (
+                    <DimensionInput name={`${String(arrayField)}.${i}.vyska`} className={inputClass} />
+                  ) : (
+                    <Input type="number" min={0} className={inputClass} {...register(`${String(arrayField)}.${i}.vyska` as Path<ConfiguratorType>, numberFieldOptions)} />
+                  )}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label>{dims.delka}</Label>
-                  <Input type="number" min={0} className="border-brand/20 bg-white text-foreground" {...register(`${String(arrayField)}.${i}.delka` as Path<ConfiguratorType>, numberFieldOptions)} />
+                  <Label>{withUnit(dims.delka, unit)}</Label>
+                  {unitCtx ? (
+                    <DimensionInput name={`${String(arrayField)}.${i}.delka`} className={inputClass} />
+                  ) : (
+                    <Input type="number" min={0} className={inputClass} {...register(`${String(arrayField)}.${i}.delka` as Path<ConfiguratorType>, numberFieldOptions)} />
+                  )}
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>{dims.pocet}</Label>
