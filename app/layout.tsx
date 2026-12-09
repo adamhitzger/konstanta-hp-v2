@@ -71,6 +71,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
+  verification: {
+    other: {
+      ...(process.env.META_VERIFICATION && {"facebook-domain-verification" : process.env.META_VERIFICATION}),
+    }
+  },
   openGraph: BASE_OPEN_GRAPH,
   twitter: BASE_TWITTER,
   robots: {

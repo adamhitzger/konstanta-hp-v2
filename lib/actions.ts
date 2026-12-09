@@ -1602,8 +1602,19 @@ if (data.file && data.file.length > 0) {
     }
   }
 }
-      const confMail = ConfMail({userName: data.fullname,
-          userEmail: data.email, tel: data.phoneNumber, address: data.address, city: data.obec, msg: data.message,zip: data.zip,  company: data.company, photos: photos, data: data, lang})
+      const confMail = ConfMail({
+          userName: data.fullname,
+          userEmail: data.email, 
+          tel: data.phoneNumber, 
+          address: data.address, 
+          city: data.obec, 
+          msg: data.message,
+          zip: data.zip,  
+          company: data.company, 
+          photos: photos, 
+          data: data, 
+          lang
+        })
       const html = await render(confMail)
       const text = await render(confMail, { plainText: true })
       const mailOptions: any //eslint-disable-line @typescript-eslint/no-explicit-any
