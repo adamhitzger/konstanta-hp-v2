@@ -19,7 +19,7 @@ import { ZabStepMotiv } from "./zab-step-motiv"
 import { StepKontakt } from "./step-kontakt"
 import { zabradliConfContent, type Lang } from "@/lib/translations"
 import { sendZabradliConf } from "@/lib/actions"
-import { sendGenerateLead, sendUserDataToGTM, useKonfSteps } from "@/lib/gtm"
+import { newMetaEventId, sendGenerateLead, sendUserDataToGTM, useKonfSteps } from "@/lib/gtm"
 
 const LAST_STEP = zabradliConfContent.cs.steps.length - 1
 
@@ -140,7 +140,9 @@ export function ZabradliConfigurator({
 
   const onValid = (data: ZabradliConfType) => {
     startTransition(async () => {
-      const res = await sendZabradliConf(data, lang)
+      // Stejné ID dostane CAPI na serveru i pixel přes dataLayer (deduplikace).
+      const eventId = newMetaEventId()
+      const res = await sendZabradliConf(data, lang, eventId)
       if (!res.success) {
         toast.error(res.message)
         return
@@ -155,7 +157,7 @@ export function ZabradliConfigurator({
         state: lang,
       })
       trackStep(LAST_STEP)
-      sendGenerateLead("kalkulace", "zábradlí")
+      sendGenerateLead("kalkulace", "zábradlí", eventId)
       setSent(true)
       scrollToTop()
     })

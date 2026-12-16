@@ -16,7 +16,7 @@ import { sendGTMEvent } from "@next/third-parties/google"
  *   událost            | kde                                   | parametry
  *   -------------------|---------------------------------------|-----------------------------------------
  *   konfiguratorStep   | 3 konfigurátory, po každém kroku vpřed | formName, step (1-based), stepName
- *   generate_lead      | 5 formulářů, po úspěšném odeslání      | form_type, inquired_product (nepovinný)
+ *   generate_lead      | 5 formulářů, po úspěšném odeslání      | form_type, inquired_product (nepovinný), event_id
  *   (user_data)        | 5 formulářů, před generate_lead        | em, ph, ln, fn, ct, zp, st
  */
 
@@ -79,15 +79,27 @@ export type LeadFormType = "kalkulace" | "kontakt"
 export type LeadProduct = "oplocení" | "pergoly" | "zábradlí" | "stavební příprava"
 
 /**
+ * ID jedné poptávky pro deduplikaci Meta pixel ↔ Conversions API. Vzniká před
+ * odesláním, jde do server action (ta ho pošle do CAPI, viz lib/meta-capi.ts)
+ * a po úspěchu s `generate_lead` do dataLayeru, odkud ho tag Lead v GTM předá
+ * pixelu jako `eventID`. Obě kopie tak mají stejné ID a Meta je spojí.
+ */
+export function newMetaEventId() {
+  return crypto.randomUUID()
+}
+
+/**
  * Dokončená poptávka. `product` se vynechává schválně u formulářů, které se
  * k žádnému konkrétnímu produktu neváží — parametr pak v dataLayeru vůbec
- * není, místo aby nesl zavádějící hodnotu.
+ * není, místo aby nesl zavádějící hodnotu. `eventId` je to samé ID, které
+ * dostala server action (`newMetaEventId`).
  */
-export function sendGenerateLead(formType: LeadFormType, product?: LeadProduct) {
+export function sendGenerateLead(formType: LeadFormType, product: LeadProduct | undefined, eventId: string) {
   sendGTMEvent({
     event: "generate_lead",
     form_type: formType,
     ...(product ? { inquired_product: product } : {}),
+    event_id: eventId,
   })
 }
 
@@ -130,3 +142,4 @@ export function sendUserDataToGTM(data: {
     },
   })
 }
+

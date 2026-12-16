@@ -21,6 +21,7 @@ import { randomUUID } from 'crypto';
 import  fs  from 'fs';
 import { ConfPhotos } from "@/types";
 import { withZakladniKovani } from "@/lib/konf-content";
+import { trackMetaLead } from "@/lib/meta-capi";
 import { CONF_IMGS_QUERY, PERG_IMGS_QUERY, ZAB_IMGS_QUERY } from "@/sanity/lib/queries";
 import {
   type Lang,
@@ -1307,7 +1308,9 @@ export async function getProducts(start: number, end: number){
 export async function sendZabradliConf(
   values: ZabradliConfType,
   /** Jazyk konfigurátoru (`?lang=`) — jde do potvrzovacího e-mailu i do hlášek. */
-  langValue?: string
+  langValue?: string,
+  /** ID leadu z prohlížeče pro deduplikaci Meta pixel ↔ CAPI (lib/meta-capi.ts). */
+  eventId?: string
 ): Promise<ActionResponse<ZabradliConfType>> {
   let revalidate = false;
   let uploadFile: SanityImageAssetDocument| null=null;
@@ -1391,6 +1394,7 @@ if (data.file && data.file.length > 0) {
       } else {
         revalidate = true;
 
+        await trackMetaLead({ eventId, email: data.email, phone: data.phoneNumber, fullName: data.fullname, city: data.obec, zip: data.zip, formType: "kalkulace", product: "zábradlí" });
         return {
           success: true,
           message: m.success,
@@ -1413,7 +1417,9 @@ if (data.file && data.file.length > 0) {
 export async function sendPergConf(
   values: PergolaConfType,
   /** Jazyk konfigurátoru (`?lang=`) — jde do potvrzovacího e-mailu i do hlášek. */
-  langValue?: string
+  langValue?: string,
+  /** ID leadu z prohlížeče pro deduplikaci Meta pixel ↔ CAPI (lib/meta-capi.ts). */
+  eventId?: string
 ): Promise<ActionResponse<PergolaConfType>> {
   let revalidate = false;
   let uploadFile: SanityImageAssetDocument| null=null;
@@ -1497,6 +1503,7 @@ if (data.file && data.file.length > 0) {
       } else {
         revalidate = true;
 
+        await trackMetaLead({ eventId, email: data.email, phone: data.phoneNumber, fullName: data.fullname, city: data.obec, zip: data.zip, formType: "kalkulace", product: "pergoly" });
         return {
           success: true,
           message: m.success,
@@ -1519,7 +1526,9 @@ if (data.file && data.file.length > 0) {
 export async function sendConf(
   values: ConfiguratorType,
   /** Jazyk konfigurátoru (`?lang=`) — jde do e-mailu, PDF nabídky i XLSX kalkulace. */
-  langValue?: string
+  langValue?: string,
+  /** ID leadu z prohlížeče pro deduplikaci Meta pixel ↔ CAPI (lib/meta-capi.ts). */
+  eventId?: string
 ): Promise<ActionResponse<ConfiguratorType>> {
   let revalidate = false
   let uploadFile: SanityImageAssetDocument| null=null;
@@ -1671,6 +1680,7 @@ if (data.file && data.file.length > 0) {
         revalidate = true;
 
         console.log("Odpoved z SMTP: ",sendMail.response)
+        await trackMetaLead({ eventId, email: data.email, phone: data.phoneNumber, fullName: data.fullname, city: data.obec, zip: data.zip, formType: "kalkulace", product: "oplocení" });
         return {
           success: true,
           message: m.success,
@@ -1744,6 +1754,7 @@ export async function sendContact(
         } else {
 
           revalidate = true;
+          await trackMetaLead({ eventId: formData.get("event_id"), email: data.email, phone: data.tel, fullName: data.name, city: data.obec, zip: data.zip, formType: "kontakt" });
           return {
             success: true,
             message: m.success,
@@ -1852,6 +1863,7 @@ export async function sendZaklady(
       if (!sendMail.accepted) {
         return { success: false, message: m.mailFailed, inputs: poptavka };
       }
+      await trackMetaLead({ eventId: formData.get("event_id"), email: data.email, phone: data.tel, fullName: data.name, city: data.misto, formType: "kalkulace", product: "stavební příprava" });
       return { success: true, message: m.success };
     } catch (error) {
       console.error(error);

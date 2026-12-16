@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { AnimatePresence } from "framer-motion"
 import { Loader2, MoveRight, MoveLeft } from "lucide-react"
 import toast from "react-hot-toast"
-import { sendGenerateLead, sendUserDataToGTM, useKonfSteps } from "@/lib/gtm"
+import { newMetaEventId, sendGenerateLead, sendUserDataToGTM, useKonfSteps } from "@/lib/gtm"
 import { pergolaSchema, type PergolaConfType, type PergolaFormInput } from "@/lib/schemas"
 import { sendPergConf } from "@/lib/actions"
 import type { ConfPhotosWithMotiv, ConfProductInfo } from "@/types"
@@ -160,7 +160,9 @@ export function PergolaConfigurator({
 
   const onValid = (data: PergolaConfType) => {
     startTransition(async () => {
-      const res = await sendPergConf(data, lang)
+      // Stejné ID dostane CAPI na serveru i pixel přes dataLayer (deduplikace).
+      const eventId = newMetaEventId()
+      const res = await sendPergConf(data, lang, eventId)
       if (!res.success) {
         toast.error(res.message)
         return
@@ -175,7 +177,7 @@ export function PergolaConfigurator({
         state: lang,
       })
       trackStep(LAST_STEP)
-      sendGenerateLead("kalkulace", "pergoly")
+      sendGenerateLead("kalkulace", "pergoly", eventId)
       setSent(true)
       scrollToTop()
     })

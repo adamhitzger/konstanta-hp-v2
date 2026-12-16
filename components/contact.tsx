@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Reveal, AnimatedText } from "@/components/reveal"
 import { ActionResponse, Contact as ContactType } from "@/types"
 import toast from 'react-hot-toast';
-import { sendGenerateLead, sendUserDataToGTM } from "@/lib/gtm"
+import { newMetaEventId, sendGenerateLead, sendUserDataToGTM } from "@/lib/gtm"
 import { sendContact } from "@/lib/actions"
 import { contactContent, type Lang } from "@/lib/translations"
 import { PrivacyLink } from "@/components/privacy-link"
@@ -40,7 +40,7 @@ export function Contact({ lang = "cs" }: { lang?: Lang }) {
 
   /* Formulář se odesílá nativně přes `action`, takže po úspěchu už hodnoty polí nikde
      nejsou — `user_data` pro rozšířené konverze se proto odchytí při odeslání. */
-  const submitted = useRef<{ name: string; email: string; tel: string; obec: string; zip: string } | null>(null)
+  const submitted = useRef<{ name: string; email: string; tel: string; obec: string; zip: string; eventId: string } | null>(null)
     
     useEffect(() => {
         if (!state.success && state.message) {
@@ -60,7 +60,7 @@ export function Contact({ lang = "cs" }: { lang?: Lang }) {
             /* Obecný kontakt se neváže na konkrétní produkt, `inquired_product`
                se proto nepošle vůbec — dřív tu natvrdo sedělo „oplocení“ a kazilo
                to statistiku poptávaných produktů. */
-            sendGenerateLead("kontakt")
+            sendGenerateLead("kontakt", undefined, submitted.current?.eventId ?? "")
           }
     }, [state.success, state.message, lang]);
 
@@ -121,8 +121,14 @@ export function Contact({ lang = "cs" }: { lang?: Lang }) {
               <form
                 action={action}
                 onSubmit={(e) => {
+                  /* ID pro deduplikaci pixel ↔ CAPI. React čte FormData pro `action`
+                     až po onSubmit, takže zapsaná hodnota odejde se zbytkem formuláře. */
+                  const eventId = newMetaEventId()
+                  const idInput = e.currentTarget.elements.namedItem("event_id")
+                  if (idInput instanceof HTMLInputElement) idInput.value = eventId
                   const fd = new FormData(e.currentTarget)
                   submitted.current = {
+                    eventId,
                     name: String(fd.get("name") ?? ""),
                     email: String(fd.get("email") ?? ""),
                     tel: String(fd.get("tel") ?? ""),
@@ -133,6 +139,7 @@ export function Contact({ lang = "cs" }: { lang?: Lang }) {
                 className="flex flex-col gap-5"
               >
                 <input type="hidden" name="lang" value={lang} />
+                <input type="hidden" name="event_id" defaultValue="" />
                 <Reveal variant="right" childSelector="[data-f]" stagger={0.1} className="flex flex-col gap-5">
                   <div data-f className="grid gap-5 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">

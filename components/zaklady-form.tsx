@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react"
 import { CheckCircle2, Loader2, Paperclip, X } from "lucide-react"
 import toast from "react-hot-toast"
-import { sendGenerateLead, sendUserDataToGTM } from "@/lib/gtm"
+import { newMetaEventId, sendGenerateLead, sendUserDataToGTM } from "@/lib/gtm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PhoneInput } from "@/components/ui/phone-input"
@@ -40,7 +40,7 @@ export function ZakladyForm({ lang = "cs" }: { lang?: Lang }) {
   const [files, setFiles] = useState<File[]>([])
   /* Viz `contact.tsx` — hodnoty polí po nativním odeslání zmizí, `user_data` se
      proto odchytí při submitu. `misto` je nejbližší ekvivalent města. */
-  const submitted = useRef<{ name: string; email: string; tel: string; misto: string } | null>(null)
+  const submitted = useRef<{ name: string; email: string; tel: string; misto: string; eventId: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export function ZakladyForm({ lang = "cs" }: { lang?: Lang }) {
           state: lang,
         })
       }
-      sendGenerateLead("kalkulace", "stavební příprava")
+      sendGenerateLead("kalkulace", "stavební příprava", submitted.current?.eventId ?? "")
     } else {
       toast.error(state.message)
     }
@@ -99,8 +99,13 @@ export function ZakladyForm({ lang = "cs" }: { lang?: Lang }) {
     <form
       action={action}
       onSubmit={(e) => {
+        // ID pro deduplikaci pixel ↔ CAPI, viz contact.tsx.
+        const eventId = newMetaEventId()
+        const idInput = e.currentTarget.elements.namedItem("event_id")
+        if (idInput instanceof HTMLInputElement) idInput.value = eventId
         const fd = new FormData(e.currentTarget)
         submitted.current = {
+          eventId,
           name: String(fd.get("name") ?? ""),
           email: String(fd.get("email") ?? ""),
           tel: String(fd.get("tel") ?? ""),
@@ -110,6 +115,7 @@ export function ZakladyForm({ lang = "cs" }: { lang?: Lang }) {
       className="flex flex-col gap-6 rounded-3xl border border-border bg-background p-6 sm:p-8"
     >
       <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="event_id" defaultValue="" />
 
       <div className="flex flex-col gap-2">
         <h2 className="font-heading text-2xl font-extrabold uppercase tracking-tight text-balance">

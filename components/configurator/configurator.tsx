@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { AnimatePresence } from "framer-motion"
 import { Loader2, MoveRight, MoveLeft } from "lucide-react"
 import toast from "react-hot-toast"
-import { sendGenerateLead, sendUserDataToGTM, useKonfSteps } from "@/lib/gtm"
+import { newMetaEventId, sendGenerateLead, sendUserDataToGTM, useKonfSteps } from "@/lib/gtm"
 import { confSchema, type ConfiguratorType } from "@/lib/schemas"
 import { gateProducts, withZakladniKovani } from "@/lib/konf-content"
 import { sendConf } from "@/lib/actions"
@@ -178,7 +178,9 @@ export function Configurator({
   const onValid = (data: ConfiguratorType) => {
     startTransition(async () => {
       // Kování branky se nevybírá, ale do odesílaných dat patří — základní nerez.
-      const res = await sendConf(withZakladniKovani(data), lang)
+      // Stejné ID dostane CAPI na serveru i pixel přes dataLayer (deduplikace).
+      const eventId = newMetaEventId()
+      const res = await sendConf(withZakladniKovani(data), lang, eventId)
       if (!res.success) {
         toast.error(res.message)
         return
@@ -193,7 +195,7 @@ export function Configurator({
         state: lang,
       })
       trackStep(LAST_STEP)
-      sendGenerateLead("kalkulace", "oplocení")
+      sendGenerateLead("kalkulace", "oplocení", eventId)
       setSent(true)
       scrollToTop()
     })
